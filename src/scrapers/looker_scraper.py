@@ -17,7 +17,7 @@ from src.core.logging_config import logger
 from src.core.utils import save_json
 
 
-PRIMER_ANIO = 2020  # inicio de la serie que se pide al portal (comparación entre administraciones)
+PRIMER_ANIO = 2024  # primer año que ofrece el filtro del portal (2020-2023 no aparecen; verificado 2026-11-26)
 
 
 def anios_a_capturar(hoy: Optional[datetime.date] = None, desde: Optional[int] = None) -> List[str]:

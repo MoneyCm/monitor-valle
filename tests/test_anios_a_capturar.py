@@ -8,11 +8,11 @@ def test_desde_2020_hasta_el_anio_en_curso():
 
 
 def test_incluye_el_anio_nuevo_en_enero():
-    assert anios_a_capturar(datetime.date(2027, 1, 5), 2020)[-1] == "2027"
+    assert anios_a_capturar(datetime.date(2027, 1, 5)) == ["2024", "2025", "2026", "2027"]
 
 
 def test_variable_de_entorno(monkeypatch):
     monkeypatch.setenv("OBS_PRIMER_ANIO", "2023")
     assert anios_a_capturar(datetime.date(2026, 3, 1)) == ["2023", "2024", "2025", "2026"]
     monkeypatch.setenv("OBS_PRIMER_ANIO", "no-es-numero")
-    assert anios_a_capturar(datetime.date(2026, 3, 1))[0] == "2020"
+    assert anios_a_capturar(datetime.date(2026, 3, 1))[0] == "2024"
