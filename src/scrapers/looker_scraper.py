@@ -6,6 +6,8 @@ Extrae datos analiticos mediante dos estrategias paralelas:
 """
 import json
 import asyncio
+import datetime
+import os
 import re
 from pathlib import Path
 from typing import List, Dict, Any, Optional
@@ -13,6 +15,27 @@ from playwright.async_api import Page, Response, Request, expect
 from src.core.config import settings
 from src.core.logging_config import logger
 from src.core.utils import save_json
+
+
+PRIMER_ANIO = 2020  # inicio de la serie que se pide al portal (comparación entre administraciones)
+
+
+def anios_a_capturar(hoy: Optional[datetime.date] = None, desde: Optional[int] = None) -> List[str]:
+    """Años que se piden al filtro del tablero, del más antiguo al año en curso (hora de Bogotá).
+
+    Antes la lista estaba fija (2024-2026) y en enero de 2027 el monitor no habría pedido el año nuevo.
+    El año en curso va de último para que el tablero quede filtrado en él al terminar.
+    OBS_PRIMER_ANIO permite cambiar el inicio sin tocar código.
+    """
+    if hoy is None:
+        hoy = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5))).date()
+    if desde is None:
+        try:
+            desde = int(os.environ.get("OBS_PRIMER_ANIO", PRIMER_ANIO))
+        except ValueError:
+            desde = PRIMER_ANIO
+    desde = min(desde, hoy.year)
+    return [str(a) for a in range(desde, hoy.year + 1)]
 
 
 class LookerStudioScraper:
@@ -213,7 +236,7 @@ class LookerStudioScraper:
         await asyncio.sleep(30)
         
         # 4. Seleccion secuencial de anos para desgloses detallados
-        years_to_capture = ["2024", "2025", "2026"]
+        years_to_capture = anios_a_capturar()
         logger.info(f"Iniciando extraccion ano por ano para {years_to_capture}...")
         
         for year in years_to_capture:
