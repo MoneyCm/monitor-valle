@@ -54,6 +54,7 @@ class AuthManager:
             await self.page.wait_for_url(lambda url: urlsplit(url).path.rstrip("/") != "/login", timeout=self.settings.obs_timeout)
             if "/login" not in self.page.url:
                  logger.info(f"Login exitoso! Redirigido a: {self.page.url}")
+                 self._seguir_dominio(self.page.url)
                  return self.page
             raise RuntimeError("Login fallido. No se produjo la navegacion esperada.")
         except Exception as e:
@@ -62,6 +63,24 @@ class AuthManager:
             await self.browser.close()
             self.browser = self.context = self.page = None
             raise
+
+    def _seguir_dominio(self, url_actual: str) -> None:
+        """Usa el dominio al que redirigio el portal tras el login.
+
+        La sesion queda en ese dominio: si el portal pasa de www.observatoriodeldelitovalle.co
+        a observatoriodeldelitovalle.co (o al reves), navegar al otro muestra de nuevo el login.
+        """
+        destino = urlsplit(url_actual)
+        if not destino.scheme or not destino.netloc:
+            return
+        nuevo = f"{destino.scheme}://{destino.netloc}"
+        for campo in ("obs_url", "obs_login_url", "obs_alcalde_url", "obs_reports_url"):
+            actual = getattr(self.settings, campo)
+            partes = urlsplit(actual)
+            viejo = f"{partes.scheme}://{partes.netloc}"
+            if viejo != nuevo:
+                setattr(self.settings, campo, nuevo + actual[len(viejo):])
+                logger.info(f"{campo}: el portal usa {nuevo}; se ajusta {actual} -> {getattr(self.settings, campo)}")
 
     async def get_auth_headers(self) -> dict:
         """Extrae cookies/tokens para uso potencial con httpx en consumo directo de API."""
