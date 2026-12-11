@@ -4,12 +4,24 @@ Descarga sistematicamente archivos PDF/XLSX de reportes historicos.
 """
 import os
 import asyncio
+import re
 from pathlib import Path
+from urllib.parse import urlsplit
 from typing import List, Dict, Any, Optional
 from playwright.async_api import Page, expect
 from src.core.config import settings
 from src.core.logging_config import logger
 from src.core.utils import save_json, normalize_text
+
+def id_reporte(report_url: str) -> str:
+    """Identificador del informe para nombrar archivos, sin la consulta de la URL.
+
+    El portal agrega parametros como ?origen=notificacion_...; con ellos el nombre
+    llevaba «?», que GitHub no acepta al guardar los registros como artefacto.
+    """
+    ultimo = urlsplit(report_url).path.rstrip("/").split("/")[-1]
+    return re.sub(r"[^A-Za-z0-9_-]", "_", ultimo) or "sin_id"
+
 
 class ReportsScraper:
     """Navega /mis-reportes y descarga sistematicamente todos los archivos historicos."""
@@ -48,7 +60,7 @@ class ReportsScraper:
             title = await self.page.inner_text("h1")
             date_published = await self.page.inner_text(".fecha-publicacion") if await self.page.query_selector(".fecha-publicacion") else ""
         except Exception:
-            title = f"Report_{report_url.split('/')[-1]}"
+            title = f"Report_{id_reporte(report_url)}"
             date_published = ""
 
         # Identificar archivos para descarga
@@ -68,7 +80,7 @@ class ReportsScraper:
                 
                 # Formato personalizado de nombre
                 safe_name = "".join([c if c.isalnum() else "_" for c in normalize_text(title)])
-                report_id = report_url.split("/")[-1]
+                report_id = id_reporte(report_url)
                 save_path = self.settings.raw_dir / f"report_{report_id}_{safe_name}{ext}"
                 
                 await download_obj.save_as(save_path)
